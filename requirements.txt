@@ -1,0 +1,25 @@
+# SubLingo 运行依赖（Python 3.10+，Windows 10/11）
+# 版本下限为已验证的组合（Python 3.12 / Windows 11）
+
+# 语音识别：faster-whisper（内置 CTranslate2 推理、Silero VAD ONNX 资产）
+faster-whisper>=1.2.1
+
+# 音频采集：Windows WASAPI 回环 / 麦克风
+soundcard>=0.4.6
+
+# 悬浮字幕窗与托盘
+Pillow>=10.0
+pystray>=0.19.5
+
+# 本地服务：HTTP 控制台 + WebSocket 字幕流
+aiohttp>=3.9
+websockets>=12.0
+
+# 数值计算与进程管理
+numpy>=1.26
+psutil>=5.9
+
+# 可选：NVIDIA GPU 加速（Windows 下 faster-whisper 走 CUDA 需要 cuBLAS/cuDNN 的 DLL，
+# 安装后 config.py 会自动把它们加入 DLL 搜索路径；没有 GPU 时程序自动回退 CPU int8）
+# nvidia-cublas-cu12
+# nvidia-cudnn-cu12

@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SubLingo · 实时字幕控制台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563EB'/%3E%3Ctext x='32' y='41' font-family='Arial,sans-serif' font-size='24' font-weight='700' fill='white' text-anchor='middle'%3ESL%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F5F6F8; --surface:#FFFFFF; --surface-soft:#F8F9FB; --surface-tint:#F3F7FF;
+  --border:#E6E8EC; --border-strong:#D6DAE1;
+  --text:#1F2329; --text-2:#4A515B; --muted:#646A73; --dim:#8F959E;
+  --accent:#245BDB; --accent-600:#1D4EC2; --accent-soft:#EAF1FF; --accent-border:#C9DAFF;
+  --success:#0E9F6E; --success-soft:#E8F8F1; --success-border:#CDEFE1;
+  --warn:#D97706; --warn-soft:#FFF5E6; --warn-border:#FBE3BF;
+  --danger:#DC2626; --danger-soft:#FEF0F0; --danger-border:#F8D0D0;
+  --purple:#7C3AED; --purple-soft:#F1ECFF;
+  --radius:14px; --radius-lg:18px;
+  --shadow-card:0 1px 2px rgba(31,35,41,.04), 0 10px 28px rgba(31,35,41,.05);
+  --shadow-pop:0 12px 32px rgba(31,35,41,.12);
+  --ring:rgba(36,91,219,.18);
+  --font-ui:"PingFang SC","Hiragino Sans GB","HarmonyOS Sans SC","MiSans",
+    "Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC",
+    "Segoe UI Variable Text","Segoe UI",Roboto,
+    "Microsoft YaHei UI","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{
+  margin:0; min-height:100vh; color:var(--text); font-family:var(--font-ui);
+  font-size:13px; line-height:1.6; letter-spacing:0;
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; text-rendering:optimizeLegibility;
+  background:
+    radial-gradient(1100px 460px at 6% -12%, #E7EEFF 0%, rgba(231,238,255,0) 62%),
+    radial-gradient(900px 420px at 98% -6%, #EEECFF 0%, rgba(238,236,255,0) 58%),
+    var(--bg);
+  background-attachment:fixed;
+}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#D4DCE9;border-radius:9px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#BCC8DA;border:2px solid transparent;background-clip:padding-box}
+::selection{background:rgba(47,107,255,.16)}
+
+.page{max-width:1420px;margin:0 auto;padding:22px 28px 36px}
+
+/* ============ 顶栏 ============ */
+.topbar{
+  display:flex;align-items:center;gap:22px;padding:14px 18px;margin-bottom:18px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.9);border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.brand{display:flex;align-items:center;gap:12px;flex:none}
+.logo{
+  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;
+  color:#fff;font-size:15px;font-weight:800;letter-spacing:.5px;
+  background:linear-gradient(145deg,#4F8BFF 0%,#2563EB 58%,#1D4ED8 100%);
+  box-shadow:0 8px 18px rgba(37,99,235,.28), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.brand-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
+.brand-tag{font-size:11px;font-weight:600;color:var(--accent-600);background:var(--accent-soft);border:1px solid #DCE8FF;border-radius:999px;padding:2px 8px;letter-spacing:0}
+.brand-sub{font-size:11.5px;color:var(--muted);margin-top:3px;letter-spacing:.02em}
+.top-center{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+.status-pill{
+  display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;
+  font-size:12px;font-weight:700;color:var(--muted);background:#F1F5F9;border:1px solid transparent;white-space:nowrap;
+}
+.status-pill.on{color:#047857;background:var(--success-soft);border-color:var(--success-border)}
+.status-pill.off{color:#B91C1C;background:var(--danger-soft);border-color:var(--danger-border)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.dot.on{background:#10B981;box-shadow:0 0 0 4px rgba(16,185,129,.16)}
+.dot.off{background:#EF4444;box-shadow:0 0 0 4px rgba(239,68,68,.12)}
+.engine-meta{display:flex;flex-wrap:wrap;gap:6px;min-width:0;color:var(--muted);font-size:11.5px}
+.meta-item{
+  display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:2px 8px;border-radius:7px;
+  background:var(--surface-soft);border:1px solid var(--border);line-height:1.55;
+}
+.meta-item span{color:var(--dim);flex:none}
+.meta-item b{color:var(--text-2);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+.meta-item.error{background:var(--danger-soft);border-color:var(--danger-border)}
+.meta-item.error b{color:#B91C1C}
+.top-actions{display:flex;align-items:center;gap:9px;flex:none;margin-left:auto}
+
+/* ============ 按钮 ============ */
+button{
+  font-family:inherit;font-size:12.5px;font-weight:600;padding:9px 15px;border-radius:10px;
+  border:1px solid var(--border-strong);background:#fff;color:var(--text-2);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+  transition:background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .12s ease;
+}
+button:hover{border-color:#B7C5DB;background:#F8FAFD;color:var(--text)}
+button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring);border-color:#8FB0FF}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+button.primary{background:linear-gradient(180deg,#3B82F6,#2563EB);border-color:#2563EB;color:#fff;box-shadow:0 6px 14px rgba(37,99,235,.24)}
+button.primary:hover{background:linear-gradient(180deg,#3478EE,#1F56E0);border-color:#1F56E0;color:#fff}
+button.soft{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent-600)}
+button.soft:hover{background:#E3EDFF;border-color:#B4CDFF;color:var(--accent-600)}
+button.danger{background:#fff;border-color:#F0C6C6;color:#B91C1C}
+button.danger:hover{background:var(--danger-soft);border-color:#E7A8A8;color:#991B1B}
+button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+button.ghost:hover{background:#F1F5F9;border-color:transparent;color:var(--text)}
+button.sm{padding:6px 11px;font-size:12px;border-radius:9px}
+button.on{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent-600)}
+.link-btn{padding:0;border:0;background:transparent;color:var(--accent);font-size:12px;font-weight:600;box-shadow:none;border-radius:4px}
+.link-btn:hover{background:transparent;color:var(--accent-600);text-decoration:underline;transform:none}
+.link-btn:disabled{text-decoration:none}
+
+/* ============ 指标卡 ============ */
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.metric{
+  padding:15px 18px 14px;background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  box-shadow:var(--shadow-card);min-width:0;
+}
+.metric-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.metric-label{font-size:12px;font-weight:600;color:var(--muted)}
+.metric-icon{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent)}
+.metric-icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.metric-icon.green{background:var(--success-soft);color:#059669}
+.metric-icon.violet{background:var(--purple-soft);color:var(--purple)}
+.metric-icon.amber{background:var(--warn-soft);color:#B45309}
+.metric-value{font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums}
+.metric-value small{font-size:12px;font-weight:500;color:var(--muted);margin-left:3px;letter-spacing:0}
+.metric-value.good{color:#059669}
+.metric-value.off{color:#94A3B8}
+.metric-sub{margin-top:5px;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ============ 卡片与布局 ============ */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:18px 20px;box-shadow:var(--shadow-card);min-width:0;
+}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.card-head h2{margin:0;font-size:14.5px;font-weight:700;color:var(--text);letter-spacing:-.01em;line-height:1.4}
+.card-desc{margin:3px 0 0;font-size:11.5px;color:var(--muted);line-height:1.55}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;flex:none;font-size:11px;font-weight:600;color:var(--muted);
+  background:var(--surface-soft);border:1px solid var(--border);padding:3px 9px;border-radius:999px;white-space:nowrap;line-height:1.5;
+}
+.badge.live{color:#047857;background:var(--success-soft);border-color:var(--success-border)}
+.badge.live i{display:block;width:6px;height:6px;border-radius:50%;background:#10B981}
+.hint{margin:8px 0 0;font-size:11.5px;line-height:1.65;color:var(--dim)}
+.foot-hint{margin-top:10px}
+
+/* 实时预览（与悬浮窗 v4 同款：圆角浅色卡片 + 柔和投影 + 译文在上、原文在下） */
+.preview{
+  position:relative;min-height:206px;border-radius:20px;padding:42px 28px 28px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(180deg, #FFFFFF 0%, #F5F7FA 100%);
+  color:var(--text);text-align:center;border:1px solid rgba(31,35,41,.10);
+  box-shadow:0 1px 2px rgba(31,35,41,.05), 0 12px 26px rgba(31,35,41,.10);
+}
+.preview::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85);
+}
+.preview-pill{
+  position:absolute;top:12px;z-index:1;display:inline-flex;align-items:center;gap:5px;
+  padding:2px 9px;border-radius:999px;font-size:11px;font-weight:500;line-height:18px;letter-spacing:0;
+  color:#646A73;background:rgba(31,35,41,.05);border:1px solid rgba(31,35,41,.06);
+}
+.preview-pill.left{left:14px}
+.preview-pill.right{right:14px}
+.preview .ph,.preview .dst,.preview .src{position:relative;z-index:1;max-width:100%}
+.preview .ph{font-size:13px;line-height:1.6;color:#8F959E;font-weight:400}
+.preview .dst{
+  font-size:32px;font-weight:600;line-height:1.3;letter-spacing:0;word-break:break-word;
+  color:#1F2329;text-shadow:0 0 1.5px rgba(255,255,255,.9),0 0 2px rgba(255,255,255,.75);
+}
+.preview .src{
+  font-size:14px;line-height:1.55;font-weight:400;letter-spacing:0;word-break:break-word;
+  color:#646A73;text-shadow:0 0 1.5px rgba(255,255,255,.9);
+}
+
+/* 事件流 */
+.events{
+  height:380px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft);
+  padding:6px 4px 6px 0;font-family:Consolas,Monaco,"Microsoft YaHei",monospace;font-size:12px;
+}
+.event-row{
+  display:grid;grid-template-columns:64px 92px minmax(0,1fr);gap:8px;align-items:start;
+  padding:6px 12px 6px 14px;border-bottom:1px solid #EDF1F7;
+}
+.event-row:last-child{border-bottom:0}
+.event-time{color:var(--dim);font-variant-numeric:tabular-nums;padding-top:1px}
+.tag{
+  display:inline-flex;align-items:center;justify-content:center;justify-self:start;
+  min-width:74px;padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:600;line-height:1.65;
+  background:#EEF2F7;color:#64748B;font-family:"Segoe UI",Consolas,monospace;letter-spacing:.01em;
+}
+.tag.draft{background:var(--warn-soft);color:#B45309}
+.tag.final{background:var(--accent-soft);color:var(--accent-600)}
+.tag.translation{background:var(--success-soft);color:#047857}
+.tag.sentence_end{background:#EEF2F7;color:#64748B}
+.event-text{color:var(--text-2);line-height:1.65;word-break:break-word;font-family:var(--font-ui);font-size:12.5px}
+.event-extra{margin-left:6px;color:var(--dim);font-size:11px;font-family:var(--font-ui)}
+.empty{
+  height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  color:var(--dim);font-size:12px;text-align:center;padding:24px;font-family:var(--font-ui);
+}
+.empty::before{
+  content:"";width:34px;height:34px;border-radius:11px;border:1.5px dashed #C9D3E3;background:#fff;
+  box-shadow:inset 0 0 0 6px var(--surface-soft);
+}
+
+/* 日志（桌面双列时撑满左列，保证左右两列底边对齐） */
+.log-card{flex:1 1 0;display:flex;flex-direction:column;min-height:210px}
+.logbox{
+  flex:1 1 0;min-height:128px;overflow-y:auto;padding:9px 12px;border:1px solid var(--border);border-radius:12px;
+  background:var(--surface-soft);font-family:Consolas,Monaco,monospace;font-size:11.5px;line-height:1.75;color:var(--muted);
+}
+.logbox .e{color:#B91C1C}
+
+/* 表单 */
+.field{margin-bottom:13px;min-width:0}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+.field-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.field-head label{margin-bottom:0}
+.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;align-items:start}
+.field-grid .field{margin-bottom:0}
+select,input[type=text],textarea{
+  width:100%;font-family:inherit;font-size:12.5px;color:var(--text);background:#fff;
+  border:1px solid var(--border-strong);border-radius:10px;outline:none;transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+select{padding:8px 32px 8px 11px;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+  background-repeat:no-repeat;background-position:right 11px center;
+}
+select:hover{border-color:#B7C5DB;background-color:#FBFCFE}
+input[type=range]{width:100%;height:20px;margin:0;accent-color:var(--accent);cursor:pointer;background:transparent}
+.range-label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:5px}
+.range-label b{
+  font-weight:700;font-size:11.5px;color:var(--accent-600);background:var(--accent-soft);border:1px solid #DCE8FF;
+  border-radius:6px;padding:1px 7px;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+textarea{min-height:118px;resize:vertical;padding:11px 12px;font-family:Consolas,Monaco,monospace;font-size:12px;line-height:1.7;background:var(--surface-soft)}
+.textarea-wrap{display:block}
+
+/* 设备状态 */
+.device-state{
+  display:flex;align-items:flex-start;gap:7px;margin-top:8px;padding:7px 10px;border-radius:9px;
+  font-size:11.5px;line-height:1.55;background:var(--surface-soft);border:1px solid var(--border);color:var(--muted);
+}
+.device-state .state-dot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none;margin-top:5px}
+.device-state.ok{background:var(--success-soft);border-color:var(--success-border);color:#047857}
+.device-state.ok .state-dot{background:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.14)}
+.device-state.error{background:var(--danger-soft);border-color:var(--danger-border);color:#B91C1C}
+.device-state.error .state-dot{background:#EF4444;box-shadow:0 0 0 3px rgba(239,68,68,.13)}
+.device-state.idle .state-dot{background:#94A3B8}
+#deviceStateText{min-width:0;word-break:break-word}
+
+/* 软分隔 */
+.soft-divider{display:flex;align-items:center;gap:10px;margin:15px 0 12px;color:var(--dim);font-size:11px;font-weight:600;letter-spacing:.04em}
+.soft-divider::before,.soft-divider::after{content:"";height:1px;flex:1;background:var(--border)}
+
+/* 开关磁贴 */
+.switch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:3px}
+.switch-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:9px 11px;
+  border:1px solid var(--border);border-radius:11px;background:var(--surface-soft);
+}
+.switch-item.wide{grid-column:1 / -1}
+.switch-item .name{font-size:12.5px;font-weight:600;color:var(--text);line-height:1.45}
+.switch-item .desc{font-size:10.5px;color:var(--dim);line-height:1.5;margin-top:1px}
+.toggle{
+  width:38px;height:22px;border-radius:999px;background:#E2E8F2;border:1px solid #D5DDEA;position:relative;
+  cursor:pointer;transition:background .18s ease,border-color .18s ease;flex:none;padding:0;box-shadow:none;
+}
+.toggle::after{
+  content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.22);transition:left .18s ease;
+}
+.toggle:hover{background:#D8E1EE;border-color:#C5D1E2;transform:none}
+.toggle.on{background:var(--accent);border-color:var(--accent)}
+.toggle.on::after{left:18px}
+.toggle.on:hover{background:var(--accent-600);border-color:var(--accent-600)}
+
+/* 配色 */
+.color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.color-field{
+  display:flex;align-items:center;gap:8px;padding:6px 9px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface-soft);font-size:12px;font-weight:600;color:var(--text-2);cursor:pointer;min-width:0;
+}
+.color-field:hover{border-color:#C6D2E2}
+.color-field span{flex:1;min-width:0}
+input[type=color]{width:26px;height:26px;flex:none;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#fff;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:5px}
+
+/* 术语表 */
+.terms-card{margin-top:18px}
+.terms-card .card-head{align-items:center}
+.terms-card h2{display:flex;align-items:center;gap:8px}
+.terms-actions{display:flex;align-items:center;gap:8px;flex:none}
+.terms-card textarea{min-height:116px}
+.terms-card .card-desc{margin-top:4px}
+
+.foot-note{text-align:center;color:var(--dim);font-size:11px;padding:18px 0 0;letter-spacing:.03em}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:26px;z-index:99;transform:translateX(-50%) translateY(14px);
+  max-width:min(520px,calc(100vw - 32px));padding:10px 18px;border-radius:12px;pointer-events:none;
+  background:rgba(15,23,42,.92);color:#fff;font-size:12.5px;font-weight:500;line-height:1.5;
+  box-shadow:var(--shadow-pop);opacity:0;transition:opacity .22s ease,transform .22s ease;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ============ 响应式 ============ */
+@media(max-width:1180px){
+  .grid{grid-template-columns:1fr}
+  .events{height:320px}
+  .log-card{flex:none;min-height:0}
+  .logbox{flex:none;height:150px}
+  .topbar{flex-wrap:wrap;row-gap:12px}
+  .top-center{order:3;flex-basis:100%;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}
+  .top-actions{margin-left:auto}
+}
+@media(max-width:960px){
+  .page{padding:18px 18px 30px}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  .page{padding:14px 12px 26px}
+  .topbar{padding:14px}
+  .brand-tag{display:none}
+  .top-actions{width:100%;margin-left:0}
+  .top-actions button{flex:1}
+  .metrics{gap:10px}
+  .metric{padding:13px 14px}
+  .metric-value{font-size:22px}
+  .card{padding:16px 14px}
+  .field-grid,.switch-grid{grid-template-columns:1fr}
+  .switch-item.wide{grid-column:auto}
+  .color-grid{grid-template-columns:1fr}
+  .event-row{grid-template-columns:56px 86px minmax(0,1fr);padding-left:10px;padding-right:10px}
+  .terms-card .card-head{flex-direction:column;align-items:flex-start}
+  .terms-actions{width:100%;justify-content:flex-end}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">SL</div>
+      <div>
+        <div class="brand-title">SubLingo <span class="brand-tag">实时字幕控制台</span></div>
+        <div class="brand-sub">离线识别 · 整句翻译 · 本地运行</div>
+      </div>
+    </div>
+    <div class="top-center">
+      <span class="status-pill" id="statusPill"><span class="dot" id="statusDot"></span><span id="statusLabel">连接中…</span></span>
+      <div class="engine-meta" id="engineMeta">正在连接引擎…</div>
+    </div>
+    <div class="top-actions">
+      <button id="btnToggle" class="danger" type="button">停止引擎</button>
+      <button id="btnOverlay" class="soft" type="button">打开悬浮窗</button>
+    </div>
+  </header>
+
+  <section class="metrics" aria-label="运行概览">
+    <div class="metric">
+      <div class="metric-head">
+        <span class="metric-label">引擎状态</span>
+        <span class="metric-icon green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12L16 9h5"/></svg></span>
+      </div>
+      <div class="metric-value" id="mStatus">—</div>
+      <div class="metric-sub" id="mStatusSub">等待连接引擎</div>
+    </div>
+    <div class="metric">
+      <div class="metric-head">
+        <span class="metric-label">草稿确认</span>
+        <span class="metric-icon amber" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/></svg></span>
+      </div>
+      <div class="metric-value" id="mLatency">— <small>秒</small></div>
+      <div class="metric-sub">本句首字草稿 → 稳定上屏</div>
+    </div>
+    <div class="metric">
+      <div class="metric-head">
+        <span class="metric-label">翻译耗时</span>
+        <span class="metric-icon violet" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.4 3 2.2 5.4 5 7M11 5c-.7 3.2-3 6-7 8"/><path d="m13 20 4-9 4 9M14.4 17h5.2"/></svg></span>
+      </div>
+      <div class="metric-value" id="mTranslate">— <small>秒</small></div>
+      <div class="metric-sub">最近一句译文耗时</div>
+    </div>
+    <div class="metric">
+      <div class="metric-head">
+        <span class="metric-label">字幕事件</span>
+        <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span>
+      </div>
+      <div class="metric-value" id="mEvents">0 <small>条</small></div>
+      <div class="metric-sub">本次打开页面累计</div>
+    </div>
+  </section>
+
+  <main class="grid">
+    <div class="col col-left">
+
+      <section class="card preview-card">
+        <div class="card-head">
+          <div>
+            <h2>实时预览</h2>
+            <p class="card-desc">与桌面悬浮窗使用同一字幕流</p>
+          </div>
+          <span class="badge">PREVIEW</span>
+        </div>
+        <div class="preview" id="preview">
+          <span class="preview-pill left">实时预览</span>
+          <span class="preview-pill right">与悬浮窗同步</span>
+          <div class="ph" id="previewPh" style="display:none"></div>
+          <div class="dst" id="previewDst" style="display:none"></div>
+          <div class="src" id="previewSrc" style="display:none"></div>
+        </div>
+        <p class="hint">草稿以灰色即时上屏，整句译文到达后替换；译文在上、原文小字在下。预览的配色、字体与字重会跟随“悬浮窗样式”实时变化。</p>
+      </section>
+
+      <section class="card events-card">
+        <div class="card-head">
+          <div>
+            <h2>字幕事件流</h2>
+            <p class="card-desc">draft / final / translation 实时滚动</p>
+          </div>
+          <span class="badge live"><i></i>实时</span>
+        </div>
+        <div class="events" id="events"><div class="empty">暂无事件<br>播放音频后这里会出现字幕事件</div></div>
+      </section>
+
+      <section class="card log-card">
+        <div class="card-head">
+          <div>
+            <h2>运行日志</h2>
+            <p class="card-desc">连接、状态与错误摘要</p>
+          </div>
+        </div>
+        <div class="logbox" id="logbox"></div>
+      </section>
+
+    </div>
+
+    <div class="col col-right">
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>采集与翻译</h2>
+            <p class="card-desc">选择音频来源，并设置识别语言与翻译开关</p>
+          </div>
+          <span class="badge">即时生效</span>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="cfgDevice">音频来源</label>
+            <button class="link-btn" id="btnRefreshDevices" type="button">刷新设备</button>
+          </div>
+          <select id="cfgDevice" aria-label="音频采集来源"></select>
+          <div class="device-state" id="deviceState"><span class="state-dot"></span><span id="deviceStateText">读取采集状态…</span></div>
+          <p class="hint">“自动”跟随系统默认输出回环；也可以指定其它扬声器回环或麦克风输入。切换只重启采集线程，无需重启引擎。</p>
+        </div>
+
+        <div class="soft-divider"><span>翻译设置</span></div>
+
+        <div class="field-grid">
+          <div class="field"><label for="cfgSource">源语言</label><select id="cfgSource"></select></div>
+          <div class="field"><label for="cfgTarget">目标语言</label><select id="cfgTarget"></select></div>
+        </div>
+
+        <div class="field" style="margin-top:12px">
+          <div class="field-head">
+            <label for="cfgTranslateModel">翻译模型（Ollama）</label>
+            <button class="link-btn" id="btnRefreshModels" type="button">刷新模型列表</button>
+          </div>
+          <input type="text" id="cfgTranslateModel" list="translateModelList" placeholder="hy-mt3:1.8b-q8" autocomplete="off" spellcheck="false" aria-label="翻译模型名称">
+          <datalist id="translateModelList"></datalist>
+          <p class="hint" id="translateModelHint">填写本地 Ollama 已安装的模型名（如 hy-mt3:1.8b-q8、hy-mt:1.8b、qwen2.5:7b）；切换后自动预热，下一次定稿即用新模型翻译。</p>
+        </div>
+
+        <div class="switch-grid" style="margin-top:12px">
+          <div class="switch-item">
+            <div><div class="name">启用翻译</div><div class="desc">将定稿句译为目标语言</div></div>
+            <button class="toggle on" id="cfgTranslate" type="button" role="switch" aria-checked="true" aria-pressed="true" aria-label="启用翻译" data-on="true"></button>
+          </div>
+          <div class="switch-item">
+            <div><div class="name">显示原文</div><div class="desc">译文下方显示原文小字</div></div>
+            <button class="toggle on" id="cfgShowSourceTrans" type="button" role="switch" aria-checked="true" aria-pressed="true" aria-label="显示原文" data-on="true"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>延迟调校</h2>
+            <p class="card-desc">仅调整服务端时序，保持“句尾整段上屏”的显示节奏</p>
+          </div>
+          <span class="badge">整句上屏</span>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <div class="range-label"><span>静音切句等待</span><b id="lblVadSilence">300 ms</b></div>
+            <input type="range" id="cfgVadSilence" min="100" max="2000" step="10" value="300" aria-label="静音切句等待">
+            <p class="hint">由 Silero 神经网络 VAD 判断人声（背景音乐与底噪不计入），按 100ms 采集块计时；调低会更早判定句尾，调高可把较长停顿留在同一句里。最低 100 ms。</p>
+          </div>
+          <div class="field">
+            <div class="range-label"><span>识别轮询步进</span><b id="lblAsrStep">200 ms</b></div>
+            <input type="range" id="cfgAsrStep" min="50" max="1000" step="10" value="200" aria-label="识别轮询步进">
+            <p class="hint">草稿识别触发间隔。调低可让草稿与句尾响应跟得更紧，但会增加 CPU / GPU 占用（最低 50 ms）。</p>
+          </div>
+        </div>
+        <p class="hint foot-hint">不改变整句上屏节奏；默认 300 / 200 ms，可随时调回。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>悬浮窗样式</h2>
+            <p class="card-desc">字体、透明度、尺寸与配色，修改后立即同步到悬浮窗</p>
+          </div>
+          <button class="ghost sm" id="btnResetStyle" type="button">恢复默认</button>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="cfgFontFamily">字体</label>
+            <select id="cfgFontFamily"></select>
+          </div>
+          <div class="field">
+            <div class="range-label"><span>字号</span><b id="lblFont">32 px</b></div>
+            <input type="range" id="cfgFont" min="12" max="72" value="32" aria-label="字号">
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:13px">
+          <div class="range-label"><span>背景不透明度</span><b id="lblOpacity">88%</b></div>
+          <input type="range" id="cfgOpacity" min="1" max="100" value="88" aria-label="背景不透明度">
+          <p class="hint">只调卡片背景的透明度，文字与控制条始终清晰；最低 1%，低不透明度下字幕仍带白色光晕描边保持可读。</p>
+        </div>
+
+        <div class="field-grid" style="margin-top:13px">
+          <div class="field">
+            <div class="range-label"><span>窗口宽度</span><b id="lblWidth">900 px</b></div>
+            <input type="range" id="cfgWidth" min="320" max="2560" step="20" value="900" aria-label="窗口宽度">
+          </div>
+          <div class="field">
+            <div class="range-label"><span>窗口高度</span><b id="lblHeight">120 px</b></div>
+            <input type="range" id="cfgHeight" min="60" max="800" step="10" value="120" aria-label="窗口高度">
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:13px">
+          <label>配色</label>
+          <div class="color-grid">
+            <label class="color-field"><span>背景</span><input type="color" id="cfgBg" value="#ffffff" aria-label="背景色"></label>
+            <label class="color-field"><span>译文</span><input type="color" id="cfgFg" value="#1f2329" aria-label="译文颜色"></label>
+            <label class="color-field"><span>原文</span><input type="color" id="cfgSrc" value="#646a73" aria-label="原文颜色"></label>
+          </div>
+        </div>
+
+        <div class="switch-grid" style="margin-top:13px">
+          <div class="switch-item">
+            <div><div class="name">粗体</div><div class="desc">译文使用加粗字体</div></div>
+            <button class="toggle on" id="cfgFontBold" type="button" role="switch" aria-checked="true" aria-pressed="true" aria-label="译文加粗" data-on="true"></button>
+          </div>
+          <div class="switch-item">
+            <div><div class="name">自动高度</div><div class="desc">长句自动增高避免截断</div></div>
+            <button class="toggle on" id="cfgAutoHeight" type="button" role="switch" aria-checked="true" aria-pressed="true" aria-label="自动高度" data-on="true"></button>
+          </div>
+          <div class="switch-item">
+            <div><div class="name">显示原文</div><div class="desc">译文下方显示小字原文</div></div>
+            <button class="toggle on" id="cfgShowSourceOverlay" type="button" role="switch" aria-checked="true" aria-pressed="true" aria-label="悬浮窗显示原文" data-on="true"></button>
+          </div>
+          <div class="switch-item">
+            <div><div class="name">鼠标穿透</div><div class="desc">点击穿透到下层视频窗口</div></div>
+            <button class="toggle" id="cfgPassthrough" type="button" role="switch" aria-checked="false" aria-pressed="false" aria-label="鼠标穿透" data-on="false"></button>
+          </div>
+          <div class="switch-item wide">
+            <div><div class="name">字幕动效</div><div class="desc">译文淡入并轻微上浮（0.24 秒），只改变文字透明度与位置，不改变窗口透明度</div></div>
+            <button class="toggle on" id="cfgAnim" type="button" role="switch" aria-checked="true" aria-pressed="true" aria-label="字幕动效" data-on="true"></button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <section class="card terms-card">
+    <div class="card-head">
+      <div>
+        <h2>术语表 <span class="badge">统一专有名词译法</span></h2>
+        <p class="card-desc">每行一条“源词=目标词”，保存后即时生效，无需重启引擎。</p>
+      </div>
+      <div class="terms-actions">
+        <button class="ghost sm" id="btnReloadTerms" type="button">重新载入</button>
+        <button class="primary sm" id="btnSaveTerms" type="button">保存术语表</button>
+      </div>
+    </div>
+    <textarea id="termsText" spellcheck="false" placeholder="# 每行一条：源词=目标词&#10;Godlike=超神"></textarea>
+  </section>
+
+  <div class="foot-note">SubLingo · 本地离线运行 · 配置修改即时生效</div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let cfg = {};
+let cfgOptions = null;
+let audioDevices = [];
+let lastStatus = null;
+let ws = null;
+let eventCount = 0;
+let firstDraftAt = null;
+
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+}
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  let d = {};
+  try{ d = await r.json(); }catch(_){}
+  if(!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+
+function setSeconds(el, val){
+  if(val == null || !isFinite(Number(val))){ el.innerHTML = '— <small>秒</small>'; return; }
+  const n = Number(val);
+  el.innerHTML = (Math.abs(n) >= 10 ? n.toFixed(1) : n.toFixed(2)) + ' <small>秒</small>';
+}
+
+function setToggle(el, on){
+  if(!el) return;
+  const state = !!on;
+  el.dataset.on = state ? 'true' : 'false';
+  el.classList.toggle('on', state);
+  el.setAttribute('aria-checked', state ? 'true' : 'false');
+  el.setAttribute('aria-pressed', state ? 'true' : 'false');
+}
+
+/* ============ 预览 ============ */
+// 与悬浮窗一致的字体规范：苹方打头逐级回退（不写 -apple-system / BlinkMacSystemFont）
+const UI_FONT_STACK = '"PingFang SC","Hiragino Sans GB","HarmonyOS Sans SC","MiSans",'
+  + '"Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC",'
+  + '"Segoe UI Variable Text","Segoe UI",Roboto,'
+  + '"Microsoft YaHei UI","Microsoft YaHei","Helvetica Neue",Arial,sans-serif';
+function fontStack(){
+  const fam = String(cfg.font_family || 'MiSans').replace(/["']/g, '');
+  return `"${fam}", ${UI_FONT_STACK}`;
+}
+function hexLuma(hex){
+  const m = String(hex || '').replace('#', '');
+  const s = m.length === 3 ? m.split('').map(c => c + c).join('') : m;
+  if(s.length !== 6) return 1;
+  const r = parseInt(s.slice(0,2), 16) || 0, g = parseInt(s.slice(2,4), 16) || 0, b = parseInt(s.slice(4,6), 16) || 0;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+function previewBg(){
+  const bg = cfg.bg_color || '#FFFFFF';
+  if(hexLuma(bg) < 0.42)  // 深色主题：比背景略亮 → 略暗的竖向渐变
+    return `linear-gradient(180deg, color-mix(in srgb, ${bg} 92%, #FFFFFF) 0%, color-mix(in srgb, ${bg} 88%, #000000) 100%)`;
+  return `linear-gradient(180deg, color-mix(in srgb, ${bg} 35%, #FFFFFF) 0%, color-mix(in srgb, ${bg} 65%, #E1E7F2) 100%)`;
+}
+function applyPreviewStyle(){
+  const p = $('preview'); if(!p) return;
+  p.style.backgroundColor = cfg.bg_color || '#FFFFFF';
+  p.style.background = previewBg();
+  p.style.color = cfg.text_color || '#1F2329';
+  const ph = $('previewPh');
+  if(ph){ ph.style.color = '#8F959E'; ph.style.fontFamily = UI_FONT_STACK; }
+  const ps = $('previewSrc');
+  ps.style.color = cfg.source_color || '#646A73';
+  ps.style.fontFamily = fontStack();
+  ps.style.fontWeight = '400';
+  ps.style.display = (cfg.show_source !== false && ps.textContent && $('previewDst').style.display !== 'none') ? 'block' : 'none';
+  const pd = $('previewDst');
+  pd.style.fontFamily = fontStack();
+  pd.style.fontWeight = (cfg.font_bold === false) ? '400' : '600';
+  const fs = Number(cfg.font_size) || 32;
+  pd.style.fontSize = Math.max(14, Math.min(44, fs)) + 'px';
+  pd.style.letterSpacing = '0';
+}
+
+function showPreview(src, dst, color, opts){
+  const options = opts || {};
+  $('previewPh').style.display = 'none';
+  const ps = $('previewSrc'), pd = $('previewDst');
+  if(dst){
+    pd.textContent = dst;
+    pd.style.display = 'block';
+    pd.style.color = color || cfg.text_color || '#1F2329';
+  }else{
+    pd.textContent = '';
+    pd.style.display = 'none';
+  }
+  const showSrc = !options.draft && cfg.show_source !== false && !!src && !!(dst || pd.textContent);
+  ps.textContent = showSrc ? src : '';
+  ps.style.display = showSrc ? 'block' : 'none';
+  applyPreviewStyle();
+}
+
+/* ============ 音频来源 ============ */
+function shortDeviceId(id){
+  const s = String(id || '');
+  const m = s.match(/\{([^}]+)\}\s*$/);
+  return (m ? m[1] : s).slice(0, 8);
+}
+
+function renderAudioDevices(){
+  const sel = $('cfgDevice'); if(!sel) return;
+  const selected = String(cfg.capture_device || '');
+  const list = Array.isArray(audioDevices) ? audioDevices : [];
+  const auto = list.find(d => d && d.kind === 'auto') || {name:'自动（跟随系统默认输出）'};
+  const loops = list.filter(d => d && d.kind === 'loopback' && d.id);
+  const inputs = list.filter(d => d && d.kind === 'input' && d.id);
+  let html = `<option value="">${esc(auto.name)}</option>`;
+  if(loops.length){
+    html += '<optgroup label="系统声音（扬声器回环）">' + loops.map(d =>
+      `<option value="${esc(d.id)}">${esc(d.name)}${d.is_default ? '（当前默认输出）' : ''}</option>`
+    ).join('') + '</optgroup>';
+  }
+  if(inputs.length){
+    html += '<optgroup label="麦克风输入">' + inputs.map(d =>
+      `<option value="${esc(d.id)}">${esc(d.name)}</option>`
+    ).join('') + '</optgroup>';
+  }
+  if(selected && !list.some(d => d && d.id === selected)){
+    html += `<optgroup label="当前选择的设备不可用"><option value="${esc(selected)}">已断开或未找到 · ${esc(shortDeviceId(selected))}</option></optgroup>`;
+  }
+  sel.innerHTML = html;
+  sel.value = selected;
+}
+
+function renderDeviceState(){
+  const box = $('deviceState'), txt = $('deviceStateText');
+  if(!box || !txt) return;
+  const st = lastStatus;
+  const a = (st && st.audio) || {};
+  if(!st){
+    box.className = 'device-state idle';
+    txt.textContent = '无法读取采集状态';
+    txt.title = '';
+    return;
+  }
+  if(a.error){
+    box.className = 'device-state error';
+    txt.textContent = '采集异常：' + a.error;
+    txt.title = a.error;
+    return;
+  }
+  if(!st.running){
+    box.className = 'device-state idle';
+    txt.textContent = '引擎未运行，启动后按所选设备采集';
+    txt.title = '';
+    return;
+  }
+  if(a.active){
+    const kind = a.kind === 'input' ? '麦克风输入' : '系统声音回环';
+    const name = a.device || '—';
+    box.className = 'device-state ok';
+    txt.textContent = `正在采集 · ${kind} · ${name}`;
+    txt.title = name;
+    return;
+  }
+  box.className = 'device-state idle';
+  txt.textContent = '正在打开音频设备…';
+  txt.title = '';
+}
+
+/* ============ 配置渲染 ============ */
+function renderConfig(config, options){
+  cfg = Object.assign({}, config || {});
+  if(options) cfgOptions = options;
+  const o = cfgOptions || {};
+  if(Array.isArray(o.audio_devices)) audioDevices = o.audio_devices;
+
+  // 下拉：语言 / 目标语言
+  const langs = o.languages || [];
+  $('cfgSource').innerHTML = langs.map(l =>
+    `<option value="${esc(l.value)}"${l.value === cfg.source_lang ? ' selected' : ''}>${esc(l.label)} · ${esc(l.value)}</option>`
+  ).join('');
+  $('cfgTarget').innerHTML = (o.targets || []).map(t =>
+    `<option value="${esc(t)}"${t === cfg.target_lang ? ' selected' : ''}>${esc(t)}</option>`
+  ).join('');
+
+  // 翻译模型（本地 Ollama 已安装列表 + 允许手动输入其它模型名）
+  const models = Array.isArray(o.translate_models) ? o.translate_models.slice() : [];
+  if(cfg.translate_model && !models.includes(cfg.translate_model)) models.unshift(cfg.translate_model);
+  $('translateModelList').innerHTML = models.map(m => `<option value="${esc(m)}"></option>`).join('');
+  const tmInput = $('cfgTranslateModel');
+  if(tmInput && document.activeElement !== tmInput){
+    tmInput.value = cfg.translate_model || o.translate_model_default || 'hy-mt3:1.8b-q8';
+  }
+  const tmHint = $('translateModelHint');
+  if(tmHint){
+    const installed = Array.isArray(o.translate_models) ? o.translate_models : [];
+    tmHint.textContent = installed.length
+      ? `本地 Ollama 已安装（可下拉选择）：${installed.join('、')}；也可手动输入其它已 pull 的模型名。`
+      : '未获取到本地 Ollama 模型列表（Ollama 未启动或不可达），可手动填写已安装的模型名，如 hy-mt3:1.8b-q8。';
+  }
+
+  // 音频来源
+  renderAudioDevices();
+
+  // 字体
+  const fonts = (o.fonts || ['MiSans']).slice();
+  if(cfg.font_family && !fonts.includes(cfg.font_family)) fonts.push(cfg.font_family);
+  $('cfgFontFamily').innerHTML = fonts.map(f =>
+    `<option value="${esc(f)}"${f === cfg.font_family ? ' selected' : ''}>${esc(f)}</option>`
+  ).join('');
+
+  // 延迟调校
+  const lim = o.latency_limits || {vad_silence_ms:[100,2000], asr_step_ms:[50,1000]};
+  const vad = $('cfgVadSilence'), step = $('cfgAsrStep');
+  if(Array.isArray(lim.vad_silence_ms)){ vad.min = lim.vad_silence_ms[0]; vad.max = lim.vad_silence_ms[1]; }
+  if(Array.isArray(lim.asr_step_ms)){ step.min = lim.asr_step_ms[0]; step.max = lim.asr_step_ms[1]; }
+  const vadVal = Number.isFinite(Number(cfg.vad_silence_ms)) ? Number(cfg.vad_silence_ms) : 300;
+  const stepVal = Number.isFinite(Number(cfg.asr_step_ms)) ? Number(cfg.asr_step_ms) : 200;
+  vad.value = vadVal; $('lblVadSilence').textContent = vadVal + ' ms';
+  step.value = stepVal; $('lblAsrStep').textContent = stepVal + ' ms';
+
+  // 开关
+  setToggle($('cfgTranslate'), cfg.translate_enabled !== false);
+  setToggle($('cfgShowSourceTrans'), cfg.show_source !== false);
+  setToggle($('cfgShowSourceOverlay'), cfg.show_source !== false);
+  setToggle($('cfgPassthrough'), cfg.passthrough === true);
+  setToggle($('cfgFontBold'), cfg.font_bold !== false);
+  setToggle($('cfgAutoHeight'), cfg.auto_height !== false);
+  setToggle($('cfgAnim'), cfg.caption_anim !== false);
+
+  // 滑块
+  const fontVal = Number(cfg.font_size) || 32;
+  $('cfgFont').value = fontVal; $('lblFont').textContent = fontVal + ' px';
+  const opacityPct = Math.max(1, Math.min(100, Math.round((Number(cfg.opacity) || 0) * 100)));
+  $('cfgOpacity').value = opacityPct; $('lblOpacity').textContent = opacityPct + '%';
+  const widthVal = Number(cfg.window_width) || 900;
+  $('cfgWidth').value = widthVal; $('lblWidth').textContent = widthVal + ' px';
+  const heightVal = Number(cfg.window_height) || 120;
+  $('cfgHeight').value = heightVal; $('lblHeight').textContent = heightVal + ' px';
+
+  // 颜色
+  $('cfgBg').value = cfg.bg_color || '#ffffff';
+  $('cfgFg').value = cfg.text_color || '#1f2329';
+  $('cfgSrc').value = cfg.source_color || '#646a73';
+
+  applyPreviewStyle();
+  renderDeviceState();
+}
+
+async function saveConfig(changes, okMsg){
+  try{
+    const d = await api('/api/config', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(changes)
+    });
+    cfg = d.config;
+    renderConfig(cfg, cfgOptions);
+    if(okMsg) toast(okMsg);
+    return true;
+  }catch(e){
+    renderConfig(cfg, cfgOptions);   // 回滚到服务端已确认的配置
+    toast('保存失败：' + e.message);
+    return false;
+  }
+}
+
+/* ============ 状态 ============ */
+function renderStatus(d){
+  lastStatus = d || null;
+  if(!d){ renderStatusError('无法访问本地服务'); return; }
+  const on = !!d.running;
+  const tr = d.translate || {};
+  const a = d.audio || {};
+  const capError = !!a.error;
+
+  $('statusPill').className = 'status-pill ' + (on && !capError ? 'on' : 'off');
+  $('statusDot').className = 'dot ' + (on && !capError ? 'on' : 'off');
+  $('statusLabel').textContent = !on ? '已停止' : (capError ? '采集异常' : '运行中');
+
+  $('mStatus').textContent = on ? '运行中' : '已停止';
+  $('mStatus').className = 'metric-value ' + (on ? 'good' : 'off');
+  if(!on) $('mStatusSub').textContent = '引擎未运行，点击右上角启动';
+  else if(capError) $('mStatusSub').textContent = '引擎已启动，但音频采集异常';
+  else if(a.active) $('mStatusSub').textContent = a.kind === 'input' ? '正在采集麦克风输入' : '正在采集系统声音回环';
+  else $('mStatusSub').textContent = '引擎已启动，正在打开音频设备…';
+
+  $('btnToggle').textContent = on ? '停止引擎' : '启动引擎';
+  $('btnToggle').className = on ? 'danger' : 'primary';
+
+  const devName = a.device || d.device || '—';
+  const capMeta = capError
+    ? `<span class="meta-item error"><span>采集异常</span><b title="${esc(a.error)}">${esc(a.error)}</b></span>`
+    : `<span class="meta-item"><span>采集</span><b title="${esc(devName)}">${esc(devName)}</b></span>`;
+  const asrMeta = `<span class="meta-item"><span>ASR</span><b>${esc(d.model || '—')}</b></span>`;
+  const trText = tr.enabled ? (tr.model || '已启用') : '未启用';
+  const trMeta = `<span class="meta-item"><span>翻译</span><b title="${esc(trText)}">${esc(trText)}</b></span>`;
+  const clientMeta = `<span class="meta-item"><span>客户端</span><b>${esc(d.clients == null ? '—' : d.clients)}</b></span>`;
+  $('engineMeta').innerHTML = capMeta + asrMeta + trMeta + clientMeta;
+
+  renderDeviceState();
+}
+
+function renderStatusError(msg){
+  lastStatus = null;
+  $('statusPill').className = 'status-pill off';
+  $('statusDot').className = 'dot off';
+  $('statusLabel').textContent = '未连接';
+  $('engineMeta').textContent = msg || '引擎未连接';
+  $('mStatus').textContent = '未连接';
+  $('mStatus').className = 'metric-value off';
+  $('mStatusSub').textContent = '无法访问本地引擎服务';
+  $('btnToggle').textContent = '启动引擎';
+  $('btnToggle').className = 'primary';
+  renderDeviceState();
+}
+
+async function loadStatus(){
+  try{
+    const d = await api('/api/status');
+    renderStatus(d);
+  }catch(e){
+    renderStatusError('无法连接本地引擎：' + e.message);
+  }
+}
+
+/* ============ 事件流与日志 ============ */
+function addEvent(type, text, extra){
+  const box = $('events');
+  const empty = box.querySelector('.empty');
+  if(empty) empty.remove();
+  eventCount++;
+  $('mEvents').innerHTML = eventCount + ' <small>条</small>';
+
+  const row = document.createElement('div'); row.className = 'event-row';
+  const t = new Date();
+  const tm = document.createElement('span'); tm.className = 'event-time';
+  tm.textContent = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+  const tag = document.createElement('span'); tag.className = 'tag ' + type; tag.textContent = type;
+  const txt = document.createElement('span'); txt.className = 'event-text';
+  txt.textContent = text || (type === 'sentence_end' ? '— 句子边界 —' : '');
+  if(extra){
+    const ex = document.createElement('span'); ex.className = 'event-extra'; ex.textContent = extra;
+    txt.appendChild(ex);
+  }
+  row.appendChild(tm); row.appendChild(tag); row.appendChild(txt);
+  box.insertBefore(row, box.firstChild);
+  while(box.children.length > 60) box.removeChild(box.lastChild);
+  box.scrollTop = 0;
+}
+
+function addLog(msg, isErr){
+  const box = $('logbox');
+  const d = document.createElement('div');
+  if(isErr) d.className = 'e';
+  const t = new Date();
+  const ts = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+  d.textContent = `[${ts}] ${msg}`;
+  box.appendChild(d);
+  while(box.children.length > 40) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+function markStable(at){
+  if(firstDraftAt == null) return;
+  if(at != null && isFinite(Number(at))){
+    setSeconds($('mLatency'), Math.max(0, Number(at) - firstDraftAt));
+  }
+  firstDraftAt = null;
+}
+
+/* ============ WebSocket ============ */
+function connectWS(){
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/captions`);
+  ws.onopen = () => { addLog('WebSocket 已连接'); loadStatus(); };
+  ws.onclose = () => { addLog('WebSocket 断开，3 秒后重连', true); setTimeout(connectWS, 3000); };
+  ws.onerror = () => {};
+  ws.onmessage = e => {
+    let d;
+    try{ d = JSON.parse(e.data); }catch(_){ return; }
+    switch(d.type){
+      case 'draft':
+        if(firstDraftAt == null) firstDraftAt = (d.at != null ? Number(d.at) : Date.now() / 1000);
+        showPreview('', d.text, '#8F959E', {draft:true});
+        addEvent('draft', d.text);
+        break;
+      case 'final':
+        markStable(d.at);
+        showPreview('', d.text, cfg.text_color || '#1F2329');
+        addEvent('final', d.text);
+        break;
+      case 'translation':
+        markStable(d.at);
+        showPreview(d.source || '', d.text, cfg.text_color || '#1F2329');
+        addEvent('translation', d.text, d.cost != null ? `${Number(d.cost).toFixed(2)}s` : '');
+        setSeconds($('mTranslate'), d.cost);
+        break;
+      case 'sentence_end':
+        firstDraftAt = null;
+        addEvent('sentence_end', '');
+        break;
+      case 'status':
+        addLog(`引擎状态：${d.running ? '运行中' : '已停止'}`);
+        loadStatus();
+        break;
+      case 'config':
+        renderConfig(d.config, cfgOptions);
+        break;
+      case 'error':
+        addLog('错误：' + d.message, true);
+        toast('错误：' + d.message);
+        break;
+      case 'terms_updated':
+        addLog('术语表已更新');
+        break;
+    }
+  };
+}
+
+/* ============ 术语表 ============ */
+async function loadTerms(){
+  try{ const d = await api('/api/terms'); $('termsText').value = d.content || ''; }
+  catch(e){ toast('术语表读取失败：' + e.message); }
+}
+
+/* ============ 事件绑定 ============ */
+$('btnToggle').onclick = async () => {
+  const on = !!(lastStatus && lastStatus.running);
+  const btn = $('btnToggle'); btn.disabled = true;
+  try{
+    await api(on ? '/api/stop' : '/api/start', {method:'POST'});
+    toast(on ? '引擎已停止' : '引擎已启动');
+    await loadStatus();
+  }catch(e){ toast('操作失败：' + e.message); }
+  finally{ btn.disabled = false; }
+};
+
+$('btnOverlay').onclick = () => { toast('请在系统托盘菜单中选择“显示悬浮窗”'); };
+
+// 音频来源
+$('cfgDevice').onchange = async e => {
+  const val = e.target.value;
+  const ok = await saveConfig({capture_device: val}, val ? '已切换音频来源' : '已恢复自动选择');
+  if(ok) await loadStatus();
+};
+
+$('btnRefreshDevices').onclick = async () => {
+  const btn = $('btnRefreshDevices');
+  btn.disabled = true; btn.textContent = '刷新中…';
+  try{
+    const d = await api('/api/audio/devices');
+    audioDevices = Array.isArray(d.devices) ? d.devices : [];
+    renderAudioDevices();
+    const n = Math.max(0, audioDevices.length - 1);
+    toast(`已刷新，发现 ${n} 个音频设备`);
+    await loadStatus();
+  }catch(e){ toast('刷新失败：' + e.message); }
+  finally{ btn.disabled = false; btn.textContent = '刷新设备'; }
+};
+
+// 翻译设置
+$('cfgSource').onchange = e => saveConfig({source_lang: e.target.value});
+$('cfgTarget').onchange = e => saveConfig({target_lang: e.target.value});
+const tmField = $('cfgTranslateModel');
+tmField.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); e.target.blur(); } });
+tmField.addEventListener('change', e => {
+  const v = String(e.target.value || '').trim();
+  if(!v){ toast('请输入 Ollama 模型名'); renderConfig(cfg, cfgOptions); return; }
+  if(v === (cfg.translate_model || '')) return;
+  saveConfig({translate_model: v}, '翻译模型已切换：' + v);
+});
+$('btnRefreshModels').onclick = async () => {
+  const btn = $('btnRefreshModels');
+  btn.disabled = true; btn.textContent = '刷新中…';
+  try{
+    const d = await api('/api/config');
+    cfgOptions = d.options || {};
+    renderConfig(cfg, cfgOptions);
+    const n = Array.isArray(cfgOptions.translate_models) ? cfgOptions.translate_models.length : 0;
+    toast(n ? `已获取 ${n} 个本地 Ollama 模型` : '未读取到 Ollama 模型（请确认 Ollama 已启动）');
+  }catch(e){ toast('刷新失败：' + e.message); }
+  finally{ btn.disabled = false; btn.textContent = '刷新模型列表'; }
+};
+
+function bindToggle(id, key, msgOn, msgOff){
+  const el = $(id);
+  el.addEventListener('click', () => {
+    const on = el.dataset.on !== 'true';
+    setToggle(el, on);
+    saveConfig({[key]: on}, on ? msgOn : msgOff);
+  });
+}
+bindToggle('cfgTranslate', 'translate_enabled', '翻译已启用', '翻译已停用');
+bindToggle('cfgShowSourceTrans', 'show_source', '已显示原文', '已隐藏原文');
+bindToggle('cfgShowSourceOverlay', 'show_source', '已显示原文', '已隐藏原文');
+bindToggle('cfgPassthrough', 'passthrough', '鼠标穿透已开启', '鼠标穿透已关闭');
+bindToggle('cfgFontBold', 'font_bold', '译文已加粗', '译文已取消加粗');
+bindToggle('cfgAutoHeight', 'auto_height', '自动高度已开启', '自动高度已关闭');
+bindToggle('cfgAnim', 'caption_anim', '字幕动效已开启', '字幕动效已关闭');
+
+// 字体
+$('cfgFontFamily').onchange = e => saveConfig({font_family: e.target.value});
+
+// 滑块（拖动时只更新标签/预览，松手后才保存）
+function bindRange(id, labelId, key, format, transform, onLive){
+  const el = $(id), lbl = $(labelId);
+  el.addEventListener('input', () => {
+    lbl.textContent = format(el.value);
+    if(onLive) onLive(el.value);
+  });
+  el.addEventListener('change', () => {
+    saveConfig({[key]: transform ? transform(el.value) : Number(el.value)});
+  });
+}
+bindRange('cfgFont', 'lblFont', 'font_size', v => v + ' px', null, v => {
+  cfg.font_size = Number(v); applyPreviewStyle();
+});
+bindRange('cfgOpacity', 'lblOpacity', 'opacity', v => v + '%', v => Number(v) / 100);
+bindRange('cfgWidth', 'lblWidth', 'window_width', v => v + ' px');
+bindRange('cfgHeight', 'lblHeight', 'window_height', v => v + ' px');
+bindRange('cfgVadSilence', 'lblVadSilence', 'vad_silence_ms', v => v + ' ms');
+bindRange('cfgAsrStep', 'lblAsrStep', 'asr_step_ms', v => v + ' ms');
+
+// 配色（取色过程中即时预览，关闭取色器后保存）
+function bindColor(id, key){
+  const el = $(id);
+  el.addEventListener('input', () => { cfg[key] = el.value; applyPreviewStyle(); });
+  el.addEventListener('change', () => saveConfig({[key]: el.value}));
+}
+bindColor('cfgBg', 'bg_color');
+bindColor('cfgFg', 'text_color');
+bindColor('cfgSrc', 'source_color');
+
+// 恢复默认：仅重置悬浮窗样式，默认值以服务端下发为准
+$('btnResetStyle').onclick = () => {
+  const d = (cfgOptions && cfgOptions.defaults) || {};
+  const keys = ['font_family','font_size','font_bold','opacity','window_width','window_height',
+                'auto_height','show_source','caption_anim','bg_color','text_color','source_color','passthrough'];
+  const changes = {};
+  keys.forEach(k => { if(Object.prototype.hasOwnProperty.call(d, k)) changes[k] = d[k]; });
+  if(!Object.keys(changes).length){ toast('未获取到默认样式'); return; }
+  saveConfig(changes, '悬浮窗样式已恢复默认');
+};
+
+// 术语表
+$('btnSaveTerms').onclick = async () => {
+  try{
+    await api('/api/terms', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({content:$('termsText').value})});
+    toast('术语表已保存并生效');
+  }catch(e){ toast('保存失败：' + e.message); }
+};
+$('btnReloadTerms').onclick = loadTerms;
+
+/* ============ 初始化 ============ */
+(async function init(){
+  try{
+    const d = await api('/api/config');
+    cfgOptions = d.options || {};
+    audioDevices = Array.isArray(cfgOptions.audio_devices) ? cfgOptions.audio_devices : [];
+    renderConfig(d.config, cfgOptions);
+    await loadTerms();
+    connectWS();
+    await loadStatus();
+    setInterval(loadStatus, 5000);
+  }catch(e){
+    renderStatusError('无法连接引擎：' + e.message);
+    toast('无法连接引擎：' + e.message);
+  }
+})();
+</script>
+</body>
+</html>
